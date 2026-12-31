@@ -1,0 +1,54 @@
+--- before9/CHANGES.md	2026-12-27 12:54:50.839535664 +0100
++++ triton/CHANGES.md	2026-12-27 12:55:00.453774316 +0100
+@@ -1,5 +1,7 @@
+ # Local changes
+ 
++- `tritonDdiGen12_translate.c`, `translate/triton{Core12.h,List12.c}`: forward ClearState with the current PSO; clear its borrowed pointer on reset.
++
+ - `translate/tritonList12.c`: export `t12GetShaderIdentifier`, declared extern in the generated DDI header.
+ - `workaround/tritonWaShader.c`: omit D3D11-only TIR wrappers for this D3D12-only build.
+ - `include/triton_log.h`: disable Windows varargs logging only for the retargeted host fake.
+--- before9/translate/tritonCore12.h	2026-12-27 12:54:50.839573474 +0100
++++ triton/translate/tritonCore12.h	2026-12-27 12:55:00.452774322 +0100
+@@ -336,6 +336,7 @@
+ typedef struct TRITON12_LIST
+ {
+     ID3D12GraphicsCommandList10   *pList;
++    ID3D12PipelineState           *CurrentPSO;
+     TRITON12_DEVICE_CORE        *pDev;
+     /* For pfnSetCommandListErrorCb: a failed Reset or Close is the list's
+      * error, which the app gets from Close, not the device's. */
+--- before9/translate/tritonList12.c	2026-12-27 12:54:50.839600237 +0100
++++ triton/translate/tritonList12.c	2026-12-27 12:55:00.453774316 +0100
+@@ -266,6 +266,7 @@
+         return;
+     }
+     l->AwaitingReset = FALSE;
++    l->CurrentPSO = NULL;
+     t12ListScratchRewind(l);
+     HRESULT hr = ID3D12GraphicsCommandList10_Reset(l->pList, alloc, NULL);
+     TR_LOG_HOT("12.ResetCommandList(0040) -> 0x%08lx", (unsigned long)hr);
+@@ -505,9 +506,9 @@
+ VOID APIENTRY
+ t12ClearRootArguments(D3D12DDI_HCOMMANDLIST hList)
+ {
+-    /* Runtime housekeeping notification on list reset; the host list is
+-     * freshly Reset at the same point, so there is nothing to clear. */
+-    (void)hList;
++    /* Windows sets the requested PSO before this ClearState notification. */
++    PTRITON12_LIST l = t12List(hList);
++    ID3D12GraphicsCommandList10_ClearState(l->pList, l->CurrentPSO);
+ }
+ 
+ VOID APIENTRY
+--- before9/tritonDdiGen12_translate.c	2026-12-27 12:54:50.839629240 +0100
++++ triton/tritonDdiGen12_translate.c	2026-12-27 12:55:00.453774316 +0100
+@@ -28,7 +28,7 @@
+ t12SetPipelineState(D3D12DDI_HCOMMANDLIST hList, D3D12DDI_HPIPELINESTATE hPso)
+ {
+     ID3D12PipelineState *Pso = UNWRAP(ID3D12PipelineState, hPso);
+-    /* ClearState without a pipeline state: nothing to set. */
++    ((PTRITON12_LIST)hList.pDrvPrivate)->CurrentPSO = Pso;
+     if (!Pso)
+         return;
+     INVOKE(ID3D12GraphicsCommandList10, hList, SetPipelineState, Pso);
