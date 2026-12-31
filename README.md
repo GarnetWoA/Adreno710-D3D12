@@ -1,5 +1,9 @@
 # D3D12 driver on Triton's translation (DDI 0082)
 
+[GarnetWoA](https://github.com/GarnetWoA/GarnetWoA) · [Installation guide](https://github.com/GarnetWoA/GarnetWoA/blob/main/docs/INSTALL.md)
+
+Development source for the [Adreno 710 graphics stack](https://github.com/GarnetWoA/GarnetWoA#graphics). A standalone checkout lacks some required build inputs.
+
 ## Offline build
 
 Keep Adreno710-KMD and Adreno710-D3D11 beside this checkout. Link
@@ -13,8 +17,7 @@ Run `bash build.sh installed NEW_DIR` or `bash build.sh PROBE.exe NEW_DIR`
 with llvm-mingw 20261215 UCRT, llvm-readobj and Python 3. Triton objects
 are temporary. The generated DDI slots must match `triton-slots.inc`.
 Phone trials: `run.sh` and `run-suite.sh` need sibling `GarnetWoA` (lock
-and FREE check) and `Adreno710-KMD` (phone link). The original workspace's
-`phone-status.sh` does not see these runs: never test from both at once.
+and FREE check) and `Adreno710-KMD` (phone link). Run only one phone trial at a time.
 
 `companions.sh engine|turnip|tests|samples NEW_DIR` rebuilds the two
 companion DLLs, the test suite and the DirectX samples from `.deps/source`
@@ -51,3 +54,9 @@ network. `check` only tests the inputs.
 - Not offered: tiled resources, ray tracing, mesh shaders, SM above 6.5, level above 11_0.
 - Phone folders `C:\drivers\garnet-d12-*` deleted 2026-12-27 (28); the 55 files that were only there (all of `phone-6` results,
   compute logs, ETW traces) are in `../2026-12-27-phone-leftovers/`.
+
+## License
+
+Original project code and documentation are available under the [MIT license](LICENSE).
+Keep the copyright and permission notices when redistributing copies or substantial portions.
+Preserve the [Triton](TRITON-LICENSE) and [DXBC-SPIRV](dxbc-spirv/LICENSE) licenses. External libraries retain their own terms.
